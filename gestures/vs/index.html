@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GestureBeats</title>
+</head>
+<body>
+
+<h2>GestureBeats Music Player</h2>
+
+<audio id="audioPlayer" controls></audio>
+
+<button onclick="playSong()">Play</button>
+<button onclick="nextSong()">Forward</button>
+
+<script>
+let audio = document.getElementById("audioPlayer");
+
+async function loadCurrentTrack() {
+    const res = await fetch("/api/player/current");
+    const data = await res.json();
+
+    if (data.success) {
+        audio.src = data.track.url;   // IMPORTANT
+        audio.load();
+    }
+}
+
+async function playSong() {
+    await loadCurrentTrack();
+    audio.play();
+}
+
+async function nextSong() {
+    const res = await fetch("/api/player/next", {method: "POST"});
+    const data = await res.json();
+
+    if (data.success) {
+        audio.src = data.track.url;
+        audio.load();
+        audio.play();
+    }
+}
+</script>
+
+</body>
+</html>

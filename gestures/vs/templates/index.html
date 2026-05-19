@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GestureBeats - 3D Music Player</title>
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-dark">
+    <!-- Camera Feed Container (hidden until enabled) -->
+    <div id="cameraContainer" class="camera-hidden">
+        <video id="video" class="camera-feed" playsinline></video>
+        <canvas id="canvas" class="camera-canvas"></canvas>
+        <div class="gesture-info">
+            <div class="gesture-text" id="gestureText">Initializing...</div>
+            <div class="hand-status" id="handStatus">No hands detected</div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container-fluid h-100">
+        <!-- Header -->
+        <nav class="navbar navbar-dark bg-darker mb-4">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold">
+                    <i class="fas fa-music"></i> GestureBeats
+                </a>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="text-light small" id="timeDisplay">00:00 / 00:00</div>
+                    <button id="toggleCamera" class="btn btn-gradient btn-sm" title="Toggle Hand Gesture Control">
+                        <i class="fas fa-hand-paper"></i> Enable Gestures
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="row g-4 px-4 pb-4">
+            <!-- Player Card -->
+            <div class="col-lg-9">
+                <div class="card bg-darker border-primary shadow-lg player-card">
+                    <div class="card-body p-5">
+                        <!-- Album Container -->
+                        <div class="album-section mb-5">
+                            <div class="album-container mx-auto mb-4">
+                                <div class="vinyl-record" id="albumArt">
+                                    <div class="vinyl-center"></div>
+                                    <div class="vinyl-groove"></div>
+                                </div>
+                            </div>
+                            <div id="spectrumVisualizer" class="spectrum-visualizer mx-auto"></div>
+                        </div>
+
+                        <!-- Song Info -->
+                        <div class="song-info text-center mb-4">
+                            <h2 id="songTitle" class="text-primary fw-bold">No Song Selected</h2>
+                            <p id="artistName" class="text-muted">Select a track to start</p>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="progress-section mb-4">
+                            <div class="progress">
+                                <div class="progress-bar bg-gradient" id="progressFill" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between mt-2 small text-muted">
+                                <span id="currentTime">0:00</span>
+                                <input type="range" id="progressSlider" class="form-range progress-slider" min="0" max="100" value="0">
+                                <span id="duration">0:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Main Controls -->
+                        <div class="controls-main text-center mb-5">
+                            <button id="prevBtn" class="btn btn-control btn-lg mx-2" title="Previous track" aria-label="Previous track">
+                                <i class="fas fa-step-backward"></i>
+                            </button>
+                            <button id="playBtn" class="btn btn-play btn-lg mx-2" title="Play/Pause">
+                                <i class="fas fa-play"></i>
+                            </button>
+                            <button id="nextBtn" class="btn btn-control btn-lg mx-2" title="Next track" aria-label="Next track">
+                                <i class="fas fa-step-forward"></i>
+                            </button>
+                            <button id="fastForwardBtn" class="btn btn-control btn-lg mx-2" title="Fast forward" aria-label="Fast forward">
+                                <i class="fas fa-forward"></i>
+                            </button>
+                        </div>
+
+                        <!-- Control Panels -->
+                        <div class="row g-3 mb-4 control-panels">
+                            <!-- Volume Control -->
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase text-muted">Volume</label>
+                                <div class="d-flex align-items-center">
+                                    <span id="volumeIcon" class="me-2">🔊</span>
+                                    <input type="range" id="volumeSlider" class="form-range" min="0" max="100" value="70">
+                                    <span id="volumeValue" class="ms-2 small">70</span>
+                                </div>
+                            </div>
+
+                            <!-- Repeat Mode -->
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase text-muted">Repeat</label>
+                                <button id="repeatBtn" class="btn btn-sm btn-outline-primary w-100">
+                                    <i class="fas fa-repeat"></i> <span id="repeatText">Off</span>
+                                </button>
+                            </div>
+
+                            <!-- Shuffle -->
+                            <div class="col-md-4">
+                                <label class="form-label small text-uppercase text-muted">Shuffle</label>
+                                <button id="shuffleBtn" class="btn btn-sm btn-outline-primary w-100">
+                                    <i class="fas fa-shuffle"></i> <span id="shuffleText">Off</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Equalizer -->
+                        <div class="equalizer-section text-center">
+                            <label class="form-label small text-uppercase text-muted">Equalizer</label>
+                            <div class="equalizer-bars" id="eqBars">
+                                <div class="eq-bar" data-freq="60">
+                                    <div class="eq-bar-fill"></div>
+                                    <small>Low</small>
+                                </div>
+                                <div class="eq-bar" data-freq="250">
+                                    <div class="eq-bar-fill"></div>
+                                    <small>Mid</small>
+                                </div>
+                                <div class="eq-bar" data-freq="1000">
+                                    <div class="eq-bar-fill"></div>
+                                    <small>High</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Playlist Panel -->
+            <div class="col-lg-3">
+                <!-- Gesture Guide -->
+                <div class="card bg-darker border-primary shadow-lg gesture-guide mb-4">
+                    <div class="card-header bg-darker border-primary">
+                        <h6 class="mb-0 text-primary">
+                            <i class="fas fa-hand-paper"></i> Gesture Controls
+                        </h6>
+                    </div>
+                    <div class="card-body small">
+                        <div class="gesture-item mb-2">
+                            <strong class="text-primary">✌️</strong> Peace Sign = Play
+                        </div>
+                        <div class="gesture-item mb-2">
+                            <strong class="text-primary">🤞</strong> Fingers Crossed = Pause
+                        </div>
+                        <div class="gesture-item mb-2">
+                            <strong class="text-primary">👌</strong> OK Sign = Stop
+                        </div>
+                        <div class="gesture-item mb-2">
+                            <strong class="text-primary">👍</strong> Thumbs Up = Next
+                        </div>
+                        <div class="gesture-item mb-2">
+                            <strong class="text-primary">👎</strong> Thumbs Down = Previous
+                        </div>
+                        <div class="gesture-item">
+                            <strong class="text-primary">🤚</strong> Open Hand = Volume +
+                        </div>
+                        <div class="gesture-item">
+                            <strong class="text-primary">🤟</strong> Rock Sign = Volume -
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bg-darker border-primary shadow-lg h-100">
+                    <div class="card-header bg-darker border-primary d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 text-primary">
+                            <i class="fas fa-list-music"></i> Playlist
+                        </h5>
+                        <button id="addSongBtn" class="btn btn-sm btn-outline-success" title="Add song">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div class="card-body p-0 playlist-scroll">
+                        <div id="playlistList" class="playlist-list">
+                            <!-- Playlist items will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Element -->
+    <audio id="audioPlayer"></audio>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    
+    <!-- Custom Scripts -->
+    <script src="{{ url_for('static', filename='js/player.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/gesture.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+</body>
+</html>
